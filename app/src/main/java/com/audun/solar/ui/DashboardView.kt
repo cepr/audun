@@ -242,9 +242,15 @@ class DashboardView(context: Context) : View(context) {
             }
         }
         fun panelRect(i: Int) = panels[i]
-        val inputs = ArrayList<Pair<String, Int>>()
-        battery?.pvW?.forEachIndexed { i, wv -> inputs += "PV ${i + 1}" to wv }
-        inverter?.inputs?.forEachIndexed { i, pv -> inputs += "MI ${i + 1}" to Math.round(pv.watts).toInt() }
+        // Every panel keeps its row, so the layout does not jump when a device stops answering
+        // (the micro inverter powers down without sun). A missing reading shows as "—".
+        val inputs = ArrayList<Pair<String, Int?>>()
+        for (i in 0 until Math.max(BATTERY_INPUTS, battery?.pvW?.size ?: 0)) {
+            inputs += "PV ${i + 1}" to battery?.pvW?.getOrNull(i)
+        }
+        for (i in 0 until Math.max(INVERTER_INPUTS, inverter?.inputs?.size ?: 0)) {
+            inputs += "MI ${i + 1}" to inverter?.inputs?.getOrNull(i)?.let { Math.round(it.watts).toInt() }
+        }
         drawSolarInputs(c, panelRect(0), inputs)
         val rows2 = ArrayList<Pair<String, String>>()
         if (battery != null) {
@@ -402,15 +408,17 @@ class DashboardView(context: Context) : View(context) {
         c.drawRect(x - 1f, t - barH * 0.6f, x + 1f, t + barH * 1.6f, fill)
     }
 
-    private fun drawSolarInputs(c: Canvas, r: RectF, pv: List<Pair<String, Int>>) {
+    /** One row per panel input; a null power means no fresh reading for it. */
+    private fun drawSolarInputs(c: Canvas, r: RectF, pv: List<Pair<String, Int?>>) {
         drawCard(c, r)
-        val pad = drawLabel(c, r, str(R.string.solar_inputs), if (pv.isNotEmpty()) SOLAR else DIM)
+        val anyReading = pv.any { it.second != null }
+        val pad = drawLabel(c, r, str(R.string.solar_inputs), if (anyReading) SOLAR else DIM)
         if (pv.isEmpty()) return
         val top = r.top + pad + r.height() * 0.2f
         val bottom = r.bottom - pad
         val rowH = (bottom - top) / pv.size
-        // Common scale so the four inputs compare; at least 100 W so noise at dawn stays small.
-        val scale = Math.max(100, pv.maxOf { it.second }).toFloat()
+        // Common scale so all the inputs compare; at least 100 W so noise at dawn stays small.
+        val scale = Math.max(100, pv.maxOf { it.second ?: 0 }).toFloat()
         text.typeface = regular
         text.textSize = Math.min(rowH * 0.5f, r.width() * 0.05f)
         val nameW = text.measureText("PV 0  ")
@@ -424,14 +432,14 @@ class DashboardView(context: Context) : View(context) {
             text.color = MUTED
             text.textAlign = Paint.Align.LEFT
             c.drawText(input.first, r.left + pad, base, text)
-            text.color = FG
+            text.color = if (wv != null) FG else DIM
             text.textAlign = Paint.Align.RIGHT
-            c.drawText("$wv W", r.right - pad, base, text)
+            c.drawText(if (wv != null) "$wv W" else "—", r.right - pad, base, text)
             val bh = rowH * 0.28f
             fill.color = TRACK
             rect.set(barL, cy - bh / 2, barR, cy + bh / 2)
             c.drawRoundRect(rect, bh / 2, bh / 2, fill)
-            if (wv > 0) {
+            if (wv != null && wv > 0) {
                 fill.color = SOLAR
                 rect.set(barL, cy - bh / 2, barL + Math.max(bh, (barR - barL) * wv / scale), cy + bh / 2)
                 c.drawRoundRect(rect, bh / 2, bh / 2, fill)
@@ -644,6 +652,9 @@ class DashboardView(context: Context) : View(context) {
 
     private companion object {
         const val HISTORY_IDLE_MS = 120_000L
+        /** Panel inputs of the installation: four on the SolarFlow 2400 Pro, two on the micro inverter. */
+        const val BATTERY_INPUTS = 4
+        const val INVERTER_INPUTS = 2
         const val NIGHT_VEIL = 0xB0000000.toInt()
         const val GAP_S = 180
         const val BG = 0xFF0E1116.toInt()

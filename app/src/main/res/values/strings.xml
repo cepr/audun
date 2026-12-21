@@ -63,4 +63,15 @@
     <string name="switch_off">Switch off</string>
     <string name="switch_on">Switch on</string>
     <string name="cancel">Cancel</string>
+    <string name="update_available">Audun %1$s is available</string>
+    <string name="update_question">Download and install it now?</string>
+    <string name="install">Install</string>
+    <string name="later">Later</string>
+    <string name="downloading">Downloading the update… %1$d %%</string>
+    <string name="update_failed">The update could not be downloaded. It will be offered again tomorrow.</string>
+    <string name="unknown_sources_needed">To install updates, Audun needs permission to install apps. Allow it in Settings, then come back here.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="boot_start_q">Open Audun when the tablet starts?</string>
+    <string name="boot_start_explain">Android only lets Audun open itself after a restart if it may display over other apps. In Settings, find Audun under “Display over other apps” and allow it, then come back here.</string>
+    <string name="boot_start_no">No thanks</string>
 </resources>

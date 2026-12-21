@@ -1,6 +1,6 @@
 # Audun
 
-An Android dashboard for a home solar and battery installation, made to run on an always-on wall tablet. It talks to the devices directly over the home WiFi; nothing goes through a cloud service while it runs.
+An Android dashboard for a home solar and battery installation, made to run on an always-on wall tablet. It talks to the devices directly over the home WiFi; no device data goes through a cloud service. The only internet access is a daily check for a new release on GitHub.
 
 It replaces looking at two vendor apps (Zendure and Tuya) with one screen:
 
@@ -39,11 +39,13 @@ The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Install on a device
 
-1. Install the app:
+1. Install the app. Download the latest `audun-X.Y.apk` from the [Releases page](https://github.com/cepr/audun/releases) and install it:
 
    ```bash
-   adb install -r app/build/outputs/apk/debug/app-debug.apk
+   adb install -r audun-X.Y.apk
    ```
+
+   Or install a debug build: `adb install -r app/build/outputs/apk/debug/app-debug.apk`. A debug build and a release build are signed with different keys, so switching from one to the other means uninstalling first, which erases the Tuya keys.
 
 2. Open it. Within about ten seconds it finds the Zendure battery and meter by itself and shows live readings. No setup is needed for these two.
 
@@ -55,7 +57,37 @@ The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
    With several devices connected, pass the adb serial as the first argument. The script reads `tuya-keys.local.json` from the project root; see the next section if you don't have that file.
 
+4. On Android 10 and newer, allow the app to open itself at boot. At launch the app asks for this and opens the "Display over other apps" settings screen, where you allow Audun. Over adb you can do it instead with:
+
+   ```bash
+   adb shell appops set com.audun.solar SYSTEM_ALERT_WINDOW allow
+   ```
+
+   If you answer "No thanks", the app stops asking. You can still allow it later in Settings under "Display over other apps".
+
 The settings are stored on the device and survive app updates. There is no settings screen in the app.
+
+## Updates
+
+A release build checks `https://api.github.com/repos/cepr/audun/releases/latest` when it starts and then once a day. When the latest release is newer than the installed version, a dialog offers to install it. The app downloads the APK and hands it to the Android installer, which asks for a final confirmation.
+
+- The first time, Android asks to allow Audun to install apps. On Android 7 and older this is the global "Unknown sources" setting. The app opens the right settings screen and carries on with the update when you come back.
+- Android only accepts the update if it is signed with the same key as the installed app.
+- After the update, the dashboard reopens by itself, on Android 10 and newer only once it may display over other apps (see Install, step 4).
+- Debug builds never check for updates.
+
+## Releasing
+
+1. Bump both `versionCode` and `versionName` in `app/build.gradle.kts`. The update check compares `versionName` with the release tag, and Android refuses an APK whose `versionCode` is lower than the installed one.
+2. Build: `./gradlew testReleaseUnitTest assembleRelease`. Signing needs `AUDUN_RELEASE_STORE_FILE`, `AUDUN_RELEASE_STORE_PASSWORD`, `AUDUN_RELEASE_KEY_ALIAS` and `AUDUN_RELEASE_KEY_PASSWORD` in `~/.gradle/gradle.properties`. Without them the release APK is left unsigned.
+3. Commit and push, then publish with the tag `vX.Y` and the APK named `audun-X.Y.apk`:
+
+   ```bash
+   cp app/build/outputs/apk/release/app-release.apk audun-X.Y.apk
+   gh release create vX.Y audun-X.Y.apk --title "Audun X.Y" --notes "..."
+   ```
+
+Drafts and pre-releases are ignored by the update check.
 
 ## Getting the Tuya local keys
 
@@ -93,7 +125,7 @@ The micro inverter powers down without sun. When it does not answer, it counts a
 
 **History.** While the app is on screen it stores one averaged row per minute in SQLite (kept 60 days) and adds the energy to a per-day totals row (kept indefinitely). Nothing is recorded while the app is closed or the screen is off. The micro inverter reports no energy counters over the LAN, so all kWh figures come from this recording.
 
-**Wall-display behaviour.** The screen stays on. From 22:00 to 07:00 the backlight drops to minimum and the picture is darkened; a touch restores it for 30 seconds. The picture shifts a few pixels every three minutes against burn-in. The History page returns to Live after two minutes without touch. The app opens itself after boot on Android 9 and older; newer Android versions block that.
+**Wall-display behaviour.** The screen stays on. From 22:00 to 07:00 the backlight drops to minimum and the picture is darkened; a touch restores it for 30 seconds. The picture shifts a few pixels every three minutes against burn-in. The History page returns to Live after two minutes without touch. The app opens itself after boot and after an update. Android 10 and newer block that unless the app may display over other apps, which the app asks for at launch. The app never draws over other apps; the permission only lifts the block. If the tablet has a lock screen, the dashboard opens after it is unlocked.
 
 ## Project layout
 
@@ -101,7 +133,8 @@ The micro inverter powers down without sun. When it does not answer, it counts a
 app/src/main/java/com/audun/solar/
   MainActivity.kt        single activity: wiring, heater confirmation, night backlight
   Poller.kt              polling threads, combined PlantState, device settings
-  BootReceiver.kt        start on boot
+  BootReceiver.kt        start on boot and after an update
+  update/                GitHub release check, download, install, TLS roots for Android 5
   model/PlantState.kt    readings and derived values (solar total, house consumption)
   data/                  Zendure: HTTP client, JSON parser, /24 discovery
   data/tuya/             Tuya: frame codec, connection, UDP discovery, data-point parser, worker thread
@@ -141,6 +174,8 @@ FAKE_TUYA="3.4:16834" ./gradlew testDebugUnitTest
 Without `FAKE_TUYA` that one test is skipped.
 
 **Emulator.** An emulator can reach the real devices through the host's network but cannot scan the LAN or hear Tuya broadcasts. Preset the addresses in the app's `devices` shared preferences (`battery_ip`, `meter_ip`) to use it.
+
+**Update TLS.** GitHub serves release downloads with a Let's Encrypt certificate whose root (ISRG Root X1) Android only trusts from 7.1.1 on. `update/GithubTls.kt` therefore trusts the system CAs plus the roots in `res/raw/` (ISRG Root X1, USERTrust ECC and RSA), and only for the update connections. If GitHub changes certificate authority, add the new root there.
 
 **Logs.** Everything the app logs uses the tag `Audun`:
 

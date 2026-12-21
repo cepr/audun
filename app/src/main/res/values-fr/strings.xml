@@ -62,4 +62,15 @@
     <string name="switch_off">Arrêter</string>
     <string name="switch_on">Allumer</string>
     <string name="cancel">Annuler</string>
+    <string name="update_available">Audun %1$s est disponible</string>
+    <string name="update_question">Le télécharger et l\'installer maintenant ?</string>
+    <string name="install">Installer</string>
+    <string name="later">Plus tard</string>
+    <string name="downloading">Téléchargement de la mise à jour… %1$d %%</string>
+    <string name="update_failed">La mise à jour n\'a pas pu être téléchargée. Elle sera proposée de nouveau demain.</string>
+    <string name="unknown_sources_needed">Pour installer les mises à jour, Audun doit avoir le droit d\'installer des applications. Autorisez-le dans les paramètres, puis revenez ici.</string>
+    <string name="open_settings">Ouvrir les paramètres</string>
+    <string name="boot_start_q">Ouvrir Audun au démarrage de la tablette ?</string>
+    <string name="boot_start_explain">Android ne laisse Audun s\'ouvrir seul après un redémarrage que s\'il peut s\'afficher par-dessus les autres applications. Dans les paramètres, trouvez Audun sous « Superposition sur d\'autres applis » et autorisez-le, puis revenez ici.</string>
+    <string name="boot_start_no">Non merci</string>
 </resources>

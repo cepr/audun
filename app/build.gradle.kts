@@ -15,7 +15,24 @@ android {
         minSdk = 21
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1"
+        versionName = "1.0"
+    }
+    // Release signing comes from ~/.gradle/gradle.properties, never from the repo.
+    val releaseStore = providers.gradleProperty("AUDUN_RELEASE_STORE_FILE").orNull
+    signingConfigs {
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = file(releaseStore)
+                storePassword = providers.gradleProperty("AUDUN_RELEASE_STORE_PASSWORD").get()
+                keyAlias = providers.gradleProperty("AUDUN_RELEASE_KEY_ALIAS").get()
+                keyPassword = providers.gradleProperty("AUDUN_RELEASE_KEY_PASSWORD").get()
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (releaseStore != null) signingConfig = signingConfigs.getByName("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

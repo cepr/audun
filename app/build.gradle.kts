@@ -14,8 +14,8 @@ android {
         // Galaxy Tab 4 runs Android 5.0 (API 21). No AndroidX on purpose.
         minSdk = 21
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
     }
     // Release signing comes from ~/.gradle/gradle.properties, never from the repo.
     val releaseStore = providers.gradleProperty("AUDUN_RELEASE_STORE_FILE").orNull

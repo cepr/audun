@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.net.Uri
 import android.os.Build
 import java.io.File
 import java.io.IOException
@@ -46,10 +47,28 @@ class Updater(private val context: Context, private val currentVersion: String) 
     }
 
     /**
-     * Hands [apk] to the system installer. Android then asks the user to confirm
-     * (see [UpdateResultReceiver]); the update replaces this app only if it carries the same signature.
+     * Hands [apk] to the system installer. Android then asks the user to confirm;
+     * the update replaces this app only if it carries the same signature.
      */
     fun install(apk: File) {
+        if (Build.VERSION.SDK_INT < 24) installWithIntent(apk) else installWithSession(apk)
+    }
+
+    /**
+     * Before Android 7: opens the installer's own screen on the file. Install sessions exist
+     * from Android 5, but Samsung's Android 5 installer has no screen to confirm one.
+     */
+    @Suppress("DEPRECATION")
+    private fun installWithIntent(apk: File) {
+        // The installer runs as another user and reads the file by its path.
+        if (!apk.setReadable(true, false)) throw IOException("cannot make $apk readable")
+        context.startActivity(
+            Intent(Intent.ACTION_INSTALL_PACKAGE, Uri.fromFile(apk)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+
+    /** Android 7 and later: an install session, confirmed through [UpdateResultReceiver]. */
+    private fun installWithSession(apk: File) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(context.packageName)

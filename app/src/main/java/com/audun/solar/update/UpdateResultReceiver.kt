@@ -1,5 +1,6 @@
 package com.audun.solar.update
 
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -15,7 +16,11 @@ class UpdateResultReceiver : BroadcastReceiver() {
                 // Android asks the user before an app may install anything; show its confirmation screen.
                 @Suppress("DEPRECATION")
                 val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
-                context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                try {
+                    context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (e: ActivityNotFoundException) {
+                    Log.w(TAG, "no screen to confirm the update: $e")
+                }
             }
             PackageInstaller.STATUS_SUCCESS -> Log.i(TAG, "update installed")
             else -> Log.w(TAG, "update not installed: status $status, " +

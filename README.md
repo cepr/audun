@@ -109,14 +109,6 @@ Each Tuya device encrypts its LAN traffic with a 16-character local key that onl
 
 `tuya-keys.local.json` is git-ignored. Keep a copy somewhere safe. A key changes only if the device is removed from the Tuya app and paired again.
 
-## Location for the sunrise time
-
-The night view shows the next sunrise, computed on the device from the latitude and longitude of the installation. Send them once over adb, in degrees with north and east positive:
-
-```bash
-adb shell am start -n com.audun.solar/.MainActivity --ef latitude 48.85 --ef longitude 2.35
-```
-
 ## How it works
 
 **Finding devices.** The Zendure devices are found by requesting `/properties/report` from every address of the local /24 and are then remembered. The app scans again if a device stops answering. Tuya devices announce their ID, address and protocol version in a UDP broadcast on port 6667, so only their ID and key need configuring.
@@ -133,7 +125,7 @@ The micro inverter powers down without sun. When it does not answer, it counts a
 
 **History.** While the app is on screen it stores one averaged row per minute in SQLite (kept 60 days) and adds the energy to a per-day totals row (kept indefinitely). Nothing is recorded while the app is closed or the screen is off. The micro inverter reports no energy counters over the LAN, so all kWh figures come from this recording.
 
-**Wall-display behaviour.** The screen stays on. From 22:00 to 07:00 the backlight drops to minimum and the picture is darkened; a touch restores it for 30 seconds. The picture shifts a few pixels every three minutes against burn-in. When the panels stop producing at the end of the day, a moon and the next sunrise time replace the six solar input bars; the bars return at sunrise. The sunrise time needs the installation's location (see below); without it the moon shows alone and the bars return once the panels produce 10 W again. The History page returns to Live after two minutes without touch. The app opens itself after boot and after an update. Android 10 and newer block that unless the app may display over other apps, which the app asks for at launch. The app never draws over other apps; the permission only lifts the block. If the tablet has a lock screen, the dashboard opens after it is unlocked.
+**Wall-display behaviour.** The screen stays on. From 22:00 to 07:00 the backlight drops to minimum and the picture is darkened; a touch restores it for 30 seconds. The picture shifts a few pixels every three minutes against burn-in. When the panels stop producing at the end of the day, a moon and the next sunrise time replace the six solar input bars; the bars return at sunrise. The sunrise time is computed on the device for Audun-le-Tiche, France; the coordinates are constants in `ui/DashboardView.kt`. The History page returns to Live after two minutes without touch. The app opens itself after boot and after an update. Android 10 and newer block that unless the app may display over other apps, which the app asks for at launch. The app never draws over other apps; the permission only lifts the block. If the tablet has a lock screen, the dashboard opens after it is unlocked.
 
 ## Project layout
 

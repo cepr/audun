@@ -29,13 +29,6 @@ class DashboardView(context: Context) : View(context) {
             invalidate()
         }
 
-    /** Latitude and longitude of the installation in degrees, for the sunrise time; null when not set. */
-    var location: Pair<Double, Double>? = null
-        set(value) {
-            field = value
-            invalidate()
-        }
-
     /** True while the moon stands in for the solar inputs (see [Sun.asleep]). */
     private var asleep = false
 
@@ -261,9 +254,9 @@ class DashboardView(context: Context) : View(context) {
         for (i in 0 until Math.max(INVERTER_INPUTS, inverter?.inputs?.size ?: 0)) {
             inputs += "MI ${i + 1}" to inverter?.inputs?.getOrNull(i)?.let { Math.round(it.watts).toInt() }
         }
-        val today = location?.let { Sun.today(now, it.first, it.second) }
+        val today = Sun.today(now, LATITUDE, LONGITUDE)
         asleep = Sun.asleep(asleep, battery?.let { inputs.sumOf { input -> input.second ?: 0 } }, now, today)
-        if (asleep) drawNight(c, panelRect(0), location?.let { Sun.nextSunrise(now, it.first, it.second) })
+        if (asleep) drawNight(c, panelRect(0), Sun.nextSunrise(now, LATITUDE, LONGITUDE))
         else drawSolarInputs(c, panelRect(0), inputs)
         val rows2 = ArrayList<Pair<String, String>>()
         if (battery != null) {
@@ -702,6 +695,9 @@ class DashboardView(context: Context) : View(context) {
     private companion object {
         const val HISTORY_IDLE_MS = 120_000L
         /** Panel inputs of the installation: four on the SolarFlow 2400 Pro, two on the micro inverter. */
+        /** Audun-le-Tiche, France, in degrees north and east: where the installation is, for the sunrise time. */
+        const val LATITUDE = 49.47
+        const val LONGITUDE = 5.96
         const val BATTERY_INPUTS = 4
         const val INVERTER_INPUTS = 2
         const val NIGHT_VEIL = 0xB0000000.toInt()

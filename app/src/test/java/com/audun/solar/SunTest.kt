@@ -71,7 +71,7 @@ class SunTest {
         assertFalse(Sun.asleep(true, 0, at(Calendar.DECEMBER, 21, 11), d))
     }
 
-    @Test fun withoutALocationOnlyProductionDecides() {
+    @Test fun withoutASunriseOnlyProductionDecides() {
         val noon = at(Calendar.DECEMBER, 21, 12)
         assertTrue(Sun.asleep(false, 0, noon, null))
         assertTrue(Sun.asleep(true, 5, noon, null))

@@ -54,7 +54,7 @@ object Sun {
      *
      * The moon comes up when production reaches zero in the afternoon or at night, and stays
      * through the odd watt at dusk. From sunrise until the middle of the day the bars always
-     * show. Without a location ([today] null) only production decides.
+     * show. On a day without sunrise ([today] null) only production decides.
      *
      * @param was the previous answer
      * @param producingW total of the panel inputs, or null when the battery unit does not answer

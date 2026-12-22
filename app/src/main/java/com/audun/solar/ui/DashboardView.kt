@@ -29,6 +29,16 @@ class DashboardView(context: Context) : View(context) {
             invalidate()
         }
 
+    /** Latitude and longitude of the installation in degrees, for the sunrise time; null when not set. */
+    var location: Pair<Double, Double>? = null
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    /** True while the moon stands in for the solar inputs (see [Sun.asleep]). */
+    private var asleep = false
+
     /** True while the History page is shown instead of the live dashboard. */
     var showHistory = false
         private set
@@ -251,7 +261,10 @@ class DashboardView(context: Context) : View(context) {
         for (i in 0 until Math.max(INVERTER_INPUTS, inverter?.inputs?.size ?: 0)) {
             inputs += "MI ${i + 1}" to inverter?.inputs?.getOrNull(i)?.let { Math.round(it.watts).toInt() }
         }
-        drawSolarInputs(c, panelRect(0), inputs)
+        val today = location?.let { Sun.today(now, it.first, it.second) }
+        asleep = Sun.asleep(asleep, battery?.let { inputs.sumOf { input -> input.second ?: 0 } }, now, today)
+        if (asleep) drawNight(c, panelRect(0), location?.let { Sun.nextSunrise(now, it.first, it.second) })
+        else drawSolarInputs(c, panelRect(0), inputs)
         val rows2 = ArrayList<Pair<String, String>>()
         if (battery != null) {
             rows2 += str(R.string.to_house) to Format.power(battery.toHomeW)
@@ -445,6 +458,42 @@ class DashboardView(context: Context) : View(context) {
                 c.drawRoundRect(rect, bh / 2, bh / 2, fill)
             }
         }
+    }
+
+    /** Shown instead of the solar inputs once the panels stop for the day: a moon and the next sunrise. */
+    private fun drawNight(c: Canvas, r: RectF, sunriseMs: Long?) {
+        drawCard(c, r)
+        val pad = drawLabel(c, r, str(R.string.solar_inputs), DIM)
+        val top = r.top + pad + r.height() * 0.14f
+        val cy = (top + r.bottom - pad) / 2
+        val radius = Math.min((r.bottom - pad - top) * 0.36f, r.width() * 0.15f)
+        // Alone, the moon sits in the middle; with a sunrise time it moves left to make room.
+        val cx = if (sunriseMs != null) r.left + r.width() * 0.27f else r.centerX()
+        fill.color = MOON
+        c.drawCircle(cx, cy, radius, fill)
+        // A second disc in the card colour bites the crescent out.
+        fill.color = CARD
+        c.drawCircle(cx + radius * 0.42f, cy - radius * 0.22f, radius * 0.86f, fill)
+        fill.color = MUTED
+        for ((dx, dy, size) in STARS) c.drawCircle(cx + dx * radius, cy + dy * radius, size * radius, fill)
+        if (sunriseMs == null) return
+        val x = r.left + r.width() * 0.5f
+        val maxW = r.right - pad - x
+        text.textAlign = Paint.Align.LEFT
+        text.typeface = regular
+        text.color = MUTED
+        text.textSize = Math.min(r.height() * 0.1f, r.width() * 0.068f)
+        val caption = str(R.string.sunrise)
+        val cw = text.measureText(caption)
+        if (cw > maxW) text.textSize *= maxW / cw
+        c.drawText(caption, x, cy - radius * 0.55f, text)
+        text.typeface = light
+        text.color = FG
+        text.textSize = Math.min(r.height() * 0.3f, r.width() * 0.17f)
+        val time = clock.format(Date(sunriseMs))
+        val tw = text.measureText(time)
+        if (tw > maxW) text.textSize *= maxW / tw
+        c.drawText(time, x, cy + radius * 0.75f, text)
     }
 
     private fun drawRows(c: Canvas, r: RectF, label: String, rows: List<Pair<String, String>>, alert: Boolean) {
@@ -664,6 +713,9 @@ class DashboardView(context: Context) : View(context) {
         const val MUTED = 0xFF9AA4B2.toInt()
         const val DIM = 0xFF5B6573.toInt()
         const val SOLAR = 0xFFF5B301.toInt()
+        const val MOON = 0xFFE9E4D0.toInt()
+        /** Stars around the moon: x, y and radius, in moon radii from its centre. */
+        val STARS = arrayOf(Triple(1.05f, -0.85f, 0.07f), Triple(1.3f, 0.45f, 0.045f), Triple(0.75f, 0.2f, 0.035f), Triple(-1.2f, -0.9f, 0.04f))
         const val BATTERY = 0xFF3DDC84.toInt()
         const val HOUSE = 0xFF6CB6FF.toInt()
         const val IMPORT = 0xFFFF6B4A.toInt()

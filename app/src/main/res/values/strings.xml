@@ -19,6 +19,7 @@
     <string name="importing">importing</string>
     <string name="balanced">balanced</string>
     <string name="solar_inputs">SOLAR INPUTS</string>
+    <string name="sunrise">sunrise</string>
     <string name="battery_unit">BATTERY UNIT</string>
     <string name="to_house">To house</string>
     <string name="from_grid">From grid</string>

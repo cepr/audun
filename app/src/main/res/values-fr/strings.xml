@@ -18,6 +18,7 @@
     <string name="importing">soutirage</string>
     <string name="balanced">à l\'équilibre</string>
     <string name="solar_inputs">ENTRÉES SOLAIRES</string>
+    <string name="sunrise">lever du soleil</string>
     <string name="battery_unit">UNITÉ BATTERIE</string>
     <string name="to_house">Vers la maison</string>
     <string name="from_grid">Depuis le réseau</string>

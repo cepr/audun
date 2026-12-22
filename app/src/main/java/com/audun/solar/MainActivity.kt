@@ -58,10 +58,12 @@ class MainActivity : Activity() {
         }
         dashboard.onHeaterTap = { confirmHeaterSwitch() }
         applyConfig(intent)
+        applyLocation(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        applyLocation(intent)
         if (applyConfig(intent)) {
             poller.stop()
             poller.start()
@@ -82,6 +84,26 @@ class MainActivity : Activity() {
             Log.w("Audun", "bad tuya_config_b64: $e")
             false
         }
+    }
+
+    /**
+     * Setup over adb: `am start -n com.audun.solar/.MainActivity --ef latitude <deg> --ef longitude <deg>`
+     * stores where the installation is (north and east positive), for the sunrise time shown at night.
+     */
+    private fun applyLocation(intent: Intent?) {
+        if (intent != null && intent.hasExtra(KEY_LATITUDE) && intent.hasExtra(KEY_LONGITUDE)) {
+            val lat = intent.getFloatExtra(KEY_LATITUDE, Float.NaN)
+            val lon = intent.getFloatExtra(KEY_LONGITUDE, Float.NaN)
+            if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+                uiPrefs.edit().putFloat(KEY_LATITUDE, lat).putFloat(KEY_LONGITUDE, lon).apply()
+                Log.i("Audun", "location stored")
+            } else {
+                Log.w("Audun", "bad latitude/longitude: use --ef with degrees")
+            }
+        }
+        dashboard.location = if (uiPrefs.contains(KEY_LATITUDE) && uiPrefs.contains(KEY_LONGITUDE)) {
+            uiPrefs.getFloat(KEY_LATITUDE, 0f).toDouble() to uiPrefs.getFloat(KEY_LONGITUDE, 0f).toDouble()
+        } else null
     }
 
     private fun confirmHeaterSwitch() {
@@ -277,6 +299,8 @@ class MainActivity : Activity() {
         /** Per process: ask about starting at boot at most once per launch. */
         var bootStartAsked = false
         const val KEY_NO_BOOT_START = "no_boot_start"
+        const val KEY_LATITUDE = "latitude"
+        const val KEY_LONGITUDE = "longitude"
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
